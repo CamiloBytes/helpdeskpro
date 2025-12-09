@@ -10,7 +10,17 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Ticket, AlertCircle, Clock, CheckCircle, XCircle, Loader2, LogOut, UserPlus } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Ticket, AlertCircle, Clock, CheckCircle, XCircle, Loader2, LogOut, UserPlus, Trash2 } from "lucide-react"
 import { TicketFilters } from "@/components/ticket-filters"
 import { useTicketSearch } from "@/hooks/use-ticket-search"
 import { logoutAction } from "@/action/auth-action"
@@ -19,6 +29,8 @@ export default function AgentDashboard() {
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null)
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [createUserModalOpen, setCreateUserModalOpen] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [deletingTicket, setDeletingTicket] = useState(false)
   const [statusFilter, setStatusFilter] = useState("all")
   const [priorityFilter, setPriorityFilter] = useState("all")
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([])
@@ -103,6 +115,31 @@ export default function AgentDashboard() {
     refresh()
   }
 
+  const handleDeleteTicket = async () => {
+    if (!selectedTicket) return
+
+    setDeletingTicket(true)
+    try {
+      const response = await fetch(`/api/tickets/${selectedTicket}`, {
+        method: "DELETE",
+      })
+
+      if (!response.ok) {
+        throw new Error("Error al eliminar el ticket")
+      }
+
+      // Close modal and go back to dashboard
+      setDeleteConfirmOpen(false)
+      setSelectedTicket(null)
+      refresh()
+    } catch (err) {
+      console.error("Error deleting ticket:", err)
+      alert("Error al eliminar el ticket. Por favor intenta de nuevo.")
+    } finally {
+      setDeletingTicket(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
@@ -143,7 +180,13 @@ export default function AgentDashboard() {
               <Button variant="outline" onClick={() => setSelectedTicket(null)}>
                 ← Volver al dashboard
               </Button>
-              <Button onClick={() => setEditModalOpen(true)}>Editar Ticket</Button>
+              <div className="flex gap-2">
+                <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Eliminar
+                </Button>
+                <Button onClick={() => setEditModalOpen(true)}>Editar Ticket</Button>
+              </div>
             </div>
             <TicketDetailView
               ticketId={ticket.id}
@@ -168,6 +211,29 @@ export default function AgentDashboard() {
               agents={agents}
               onSuccess={handleTicketUpdated}
             />
+
+            <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acción no se puede deshacer. El ticket y todos sus comentarios serán eliminados
+                    permanentemente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={deletingTicket}>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteTicket}
+                    disabled={deletingTicket}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deletingTicket && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {deletingTicket ? "Eliminando..." : "Eliminar"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         ) : (
           <div className="space-y-6">
@@ -204,6 +270,7 @@ export default function AgentDashboard() {
             {loading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                Cargando tickets...
               </div>
             ) : tickets.length === 0 ? (
               <div className="text-center py-12">

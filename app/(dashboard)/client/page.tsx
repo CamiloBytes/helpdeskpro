@@ -96,6 +96,7 @@ export default function ClientDashboard() {
                 {loading ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    Cargando tickets...
                   </div>
                 ) : tickets.length === 0 ? (
                   <div className="text-center py-12">

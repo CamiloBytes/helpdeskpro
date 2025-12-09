@@ -191,6 +191,7 @@ export function TicketDetailView({
             {loadingComments ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                Cargando comentarios...
               </div>
             ) : comments.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">No hay comentarios aún</div>
