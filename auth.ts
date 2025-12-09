@@ -1,4 +1,6 @@
 import NextAuth from "next-auth"
+import { PrismaAdapter } from "@auth/prisma-adapter"
+import { db } from "@/lib/db"
 import authConfig from "@/auth.config"
 
 
@@ -9,7 +11,8 @@ export const {
   signIn,
   signOut,
 } = NextAuth({
-  // adapter: PrismaAdapter(db), // Assuming PrismaAdapter and db are defined elsewhere
+  adapter: PrismaAdapter(db) as any,
+
   session: { strategy: "jwt" },
   ...authConfig,
   callbacks: {
