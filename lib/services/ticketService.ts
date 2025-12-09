@@ -6,6 +6,7 @@ import axios from "axios";
 
 
 // Axios instance with default config
+// Create a configured Axios instance
 const api = axios.create({
     baseURL: "/api",
     headers: {
@@ -13,38 +14,37 @@ const api = axios.create({
     },
 });
 
-// Error handler
-const handleError = (error: any) => {
+// Helper to handle Axios errors
+const handleAxiosError = (error: unknown, defaultMessage: string): never => {
     if (axios.isAxiosError(error)) {
-        const message = error.response?.data?.error || error.message || "An error occurred";
-        throw new Error(message);
+        throw new Error(error.response?.data?.error || defaultMessage);
     }
-    throw error;
+    throw new Error(defaultMessage);
 };
 
 /**
- * Get all tickets (role-based filtering applied on server)
+ * Fetches tickets with optional filtering and pagination
  */
-export async function getTickets(): Promise<Ticket[]> {
+export const getTickets = async (params?: TicketSearchParams): Promise<TicketSearchResponse> => {
     try {
-        const response = await api.get<Ticket[]>("/tickets");
+        const response = await api.get<TicketSearchResponse>("/tickets/search", { params });
         return response.data;
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al obtener tickets");
     }
-}
+};
 
 /**
- * Get a single ticket by ID with full details including comments
+ * Fetches a single ticket by its ID
  */
-export async function getTicketById(id: string): Promise<Ticket> {
+export const getTicketById = async (id: string): Promise<Ticket> => {
     try {
         const response = await api.get<Ticket>(`/tickets/${id}`);
         return response.data;
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al obtener el ticket");
     }
-}
+};
 
 /**
  * Create a new ticket (clients only)
@@ -54,34 +54,32 @@ export async function createTicket(data: CreateTicketInput): Promise<Ticket> {
         const response = await api.post<Ticket>("/tickets", data);
         return response.data;
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al crear el ticket");
     }
 }
 
 /**
- * Update a ticket
- * - Agents can update status, priority, assignedToId, title, description
- * - Clients can only update title and description of their own tickets
+ * Updates an existing ticket
  */
-export async function updateTicket(id: string, data: UpdateTicketInput): Promise<Ticket> {
+export const updateTicket = async (id: string, data: UpdateTicketInput): Promise<Ticket> => {
     try {
         const response = await api.patch<Ticket>(`/tickets/${id}`, data);
         return response.data;
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al actualizar el ticket");
     }
-}
+};
 
 /**
- * Delete a ticket (agents only)
+ * Deletes a ticket (Agent only)
  */
-export async function deleteTicket(id: string): Promise<void> {
+export const deleteTicket = async (id: string): Promise<void> => {
     try {
         await api.delete(`/tickets/${id}`);
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al eliminar el ticket");
     }
-}
+};
 
 /**
  * Search tickets with advanced filters
@@ -122,6 +120,6 @@ export async function searchTickets(params?: TicketSearchParams): Promise<Ticket
         const response = await api.get<TicketSearchResponse>(url);
         return response.data;
     } catch (error) {
-        throw handleError(error);
+        throw handleAxiosError(error, "Error al buscar tickets");
     }
 }

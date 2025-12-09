@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Clock, User, MessageSquare, Loader2, AlertCircle } from "lucide-react"
 import { getCommentsByTicket, createComment, type Comment } from "@/lib/services/commentService"
+import { CommentsListSkeleton } from "@/components/skeletons/comment-skeleton"
 
 interface TicketDetailViewProps {
   ticketId: string
@@ -63,8 +64,11 @@ export function TicketDetailView({
   isAgent = false,
   onCommentAdded,
 }: TicketDetailViewProps) {
+  // State for comments list
   const [comments, setComments] = useState<Comment[]>([])
+  // State for new comment input
   const [commentMessage, setCommentMessage] = useState("")
+  // Loading states
   const [loading, setLoading] = useState(false)
   const [loadingComments, setLoadingComments] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -74,10 +78,14 @@ export function TicketDetailView({
     fetchComments()
   }, [ticketId])
 
+  // Fetch comments from API
   const fetchComments = async () => {
     setLoadingComments(true)
     setError(null)
     try {
+      // Artificial delay for skeleton visualization
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
       const data = await getCommentsByTicket(ticketId)
       setComments(data)
     } catch (err) {
@@ -87,6 +95,7 @@ export function TicketDetailView({
     }
   }
 
+  // Handle new comment submission
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!commentMessage.trim()) return
@@ -100,6 +109,7 @@ export function TicketDetailView({
         message: commentMessage,
       })
 
+      // Update local state with new comment
       setComments([...comments, newComment])
       setCommentMessage("")
 
@@ -189,10 +199,7 @@ export function TicketDetailView({
 
           <ScrollArea className="h-[400px] pr-4">
             {loadingComments ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                Cargando comentarios...
-              </div>
+              <CommentsListSkeleton />
             ) : comments.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">No hay comentarios aún</div>
             ) : (

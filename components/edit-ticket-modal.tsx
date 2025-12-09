@@ -37,35 +37,52 @@ export function EditTicketModal({
   agents,
   onSuccess,
 }: EditTicketModalProps) {
-  const [status, setStatus] = useState(currentStatus)
-  const [priority, setPriority] = useState(currentPriority)
-  const [assignedToId, setAssignedToId] = useState<string | null>(currentAssignedToId || null)
+  // Local state for form fields
+  const [status, setStatus] = useState<"OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED">(currentStatus)
+  const [priority, setPriority] = useState<"LOW" | "MEDIUM" | "HIGH">(currentPriority)
+  const [assignedToId, setAssignedToId] = useState<string>(currentAssignedToId || "unassigned")
+
+  // UI state
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Update local state when props change
+  // Sync state when modal opens or props change
   useEffect(() => {
-    setStatus(currentStatus)
-    setPriority(currentPriority)
-    setAssignedToId(currentAssignedToId || null)
-  }, [currentStatus, currentPriority, currentAssignedToId])
+    if (open) {
+      setStatus(currentStatus)
+      setPriority(currentPriority)
+      setAssignedToId(currentAssignedToId || "unassigned")
+      setError(null) // Clear any previous errors when modal opens
+    }
+  }, [open, currentStatus, currentPriority, currentAssignedToId])
 
+  // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
 
     try {
-      await updateTicket(ticketId, {
+      // Prepare update data
+      const updateData: any = {
         status,
         priority,
-        assignedToId: assignedToId === "unassigned" ? null : assignedToId,
-      })
+      }
 
-      onOpenChange(false)
+      // Only include assignedToId if it's not "unassigned"
+      if (assignedToId !== "unassigned") {
+        updateData.assignedToId = assignedToId
+      } else {
+        // If unassigned selected, set it to null to clear assignment
+        updateData.assignedToId = null
+      }
 
+      // Call service to update the ticket
+      await updateTicket(ticketId, updateData)
+
+      onOpenChange(false) // Close modal on success
       if (onSuccess) {
-        onSuccess()
+        onSuccess() // Trigger success callback
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al actualizar el ticket")

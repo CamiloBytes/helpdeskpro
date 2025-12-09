@@ -65,94 +65,88 @@ export async function GET(
 
         return NextResponse.json(ticket);
     } catch (error) {
-        console.error("[TICKET_GET]", error);
-        return new NextResponse("Internal error", { status: 500 });
+        console.error("Error fetching ticket:", error);
+        return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
     }
 }
 
-// PATCH /api/tickets/[id] - Update ticket
+// PATCH: Update a ticket
+// PATCH: Update a ticket
 export async function PATCH(
-    req: Request,
+    request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const session = await auth();
+        const session = await auth()
 
+        // Check authentication
         if (!session || !session.user) {
-            return new NextResponse("Unauthorized", { status: 401 });
+            return NextResponse.json({ error: "No autorizado" }, { status: 401 })
         }
 
-        const { role, id: userId } = session.user as { role: "CLIENT" | "AGENT"; id: string };
         const { id: ticketId } = await params;
+        const body = await request.json()
+        const { title, description, status, priority, assignedToId } = body
 
-        // Check if ticket exists and user has access
+        // Verify ticket existence
         const existingTicket = await db.ticket.findUnique({
             where: { id: ticketId },
-        });
+        })
 
         if (!existingTicket) {
-            return new NextResponse("Ticket not found", { status: 404 });
+            return NextResponse.json({ error: "Ticket no encontrado" }, { status: 404 })
         }
 
-        // Clients can only update their own tickets
-        if (role === "CLIENT" && existingTicket.createdById !== userId) {
-            return new NextResponse("Forbidden", { status: 403 });
+        // Access control logic
+        if (session.user.role !== "AGENT") {
+            // Clients can only update their own tickets
+            if (existingTicket.createdById !== session.user.id) {
+                return NextResponse.json({ error: "No autorizado" }, { status: 403 })
+            }
+
+            // Clients can only update title and description
+            if (status || priority || assignedToId) {
+                return NextResponse.json(
+                    { error: "No tienes permisos para modificar estos campos" },
+                    { status: 403 }
+                )
+            }
         }
 
-        const body = await req.json();
-        const { status, priority, assignedToId, title, description } = body;
+        // Prepare update data
+        const updateData: any = {}
+        if (title) updateData.title = title
+        if (description) updateData.description = description
 
-        // Build update data based on role
-        const updateData: any = {};
-
-        if (role === "AGENT") {
-            // Agents can update everything
-            if (status) updateData.status = status;
-            if (priority) updateData.priority = priority;
-            if (assignedToId !== undefined) updateData.assignedToId = assignedToId;
-            if (title) updateData.title = title;
-            if (description) updateData.description = description;
-        } else {
-            // Clients can only update title and description of their own tickets
-            if (title) updateData.title = title;
-            if (description) updateData.description = description;
+        // Agent-only fields
+        if (session.user.role === "AGENT") {
+            if (status) updateData.status = status
+            if (priority) updateData.priority = priority
+            if (assignedToId !== undefined) updateData.assignedToId = assignedToId
         }
 
-        if (Object.keys(updateData).length === 0) {
-            return new NextResponse("No valid fields to update", { status: 400 });
-        }
-
+        // Execute update
         const updatedTicket = await db.ticket.update({
             where: { id: ticketId },
             data: updateData,
             include: {
                 createdBy: {
-                    select: {
-                        id: true,
-                        name: true,
-                        email: true,
-                        image: true,
-                    },
+                    select: { id: true, name: true, email: true, image: true },
                 },
                 assignedTo: {
-                    select: {
-                        id: true,
-                        name: true,
-                        email: true,
-                        image: true,
-                    },
+                    select: { id: true, name: true, email: true, image: true },
                 },
             },
-        });
+        })
 
-        return NextResponse.json(updatedTicket);
+        return NextResponse.json(updatedTicket)
     } catch (error) {
-        console.error("[TICKET_PATCH]", error);
-        return new NextResponse("Internal error", { status: 500 });
+        console.error("Error updating ticket:", error)
+        return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 })
     }
 }
 
-// DELETE /api/tickets/[id] - Delete ticket (Agent only)
+
 export async function DELETE(
     req: Request,
     { params }: { params: Promise<{ id: string }> }

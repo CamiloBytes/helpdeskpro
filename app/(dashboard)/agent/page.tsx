@@ -24,15 +24,24 @@ import { Ticket, AlertCircle, Clock, CheckCircle, XCircle, Loader2, LogOut, User
 import { TicketFilters } from "@/components/ticket-filters"
 import { useTicketSearch } from "@/hooks/use-ticket-search"
 import { logoutAction } from "@/action/auth-action"
+import { TicketListSkeleton } from "@/components/skeletons/ticket-skeleton"
+import { StatsGridSkeleton } from "@/components/skeletons/stats-skeleton"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function AgentDashboard() {
+  // State for selected ticket to view details
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null)
+  // Modal states
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [createUserModalOpen, setCreateUserModalOpen] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [deletingTicket, setDeletingTicket] = useState(false)
+
+  // Filter states
   const [statusFilter, setStatusFilter] = useState("all")
   const [priorityFilter, setPriorityFilter] = useState("all")
+
+  // Data states
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([])
 
   // Use the search hook
@@ -40,30 +49,32 @@ export default function AgentDashboard() {
 
   const ticket = tickets.find((t) => t.id === selectedTicket)
 
-  // Fetch agents on mount
+  // Fetch list of agents
+  const fetchAgents = async () => {
+    try {
+      const response = await fetch("/api/users/agents")
+      if (response.ok) {
+        const data = await response.json()
+        setAgents(data.map((agent: any) => ({
+          id: agent.id,
+          name: agent.name || agent.email,
+        })))
+      } else {
+        console.error("Error fetching agents:", response.statusText)
+        setAgents([])
+      }
+    } catch (error) {
+      console.error("Error fetching agents:", error)
+      setAgents([])
+    }
+  }
+
+  // Fetch on mount
   useEffect(() => {
     fetchAgents()
   }, [])
 
-  const fetchAgents = async () => {
-    try {
-      const response = await fetch("/api/users/agents");
-      if (response.ok) {
-        const data = await response.json();
-        setAgents(data.map((agent: any) => ({
-          id: agent.id,
-          name: agent.name || agent.email,
-        })));
-      } else {
-        console.error("Error fetching agents:", response.statusText);
-        // Fallback to empty array if fetch fails
-        setAgents([]);
-      }
-    } catch (err) {
-      console.error("Error fetching agents:", err);
-      setAgents([]);
-    }
-  }
+
 
   // Calculate stats from tickets
   const stats = [
@@ -115,6 +126,7 @@ export default function AgentDashboard() {
     refresh()
   }
 
+  // Handle ticket deletion with confirmation
   const handleDeleteTicket = async () => {
     if (!selectedTicket) return
 
@@ -128,7 +140,7 @@ export default function AgentDashboard() {
         throw new Error("Error al eliminar el ticket")
       }
 
-      // Close modal and go back to dashboard
+      // Close modal, reset selection and refresh list
       setDeleteConfirmOpen(false)
       setSelectedTicket(null)
       refresh()
@@ -243,17 +255,21 @@ export default function AgentDashboard() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {stats.map((stat) => (
-                <Card key={stat.title}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-                    <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold">{stat.value}</div>
-                  </CardContent>
-                </Card>
-              ))}
+              {loading ? (
+                <StatsGridSkeleton />
+              ) : (
+                stats.map((stat) => (
+                  <Card key={stat.title}>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                      <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
+                      <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-3xl font-bold">{stat.value}</div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
 
             <TicketSearchInput onSearch={handleSearch} />
@@ -268,10 +284,7 @@ export default function AgentDashboard() {
             )}
 
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                Cargando tickets...
-              </div>
+              <TicketListSkeleton />
             ) : tickets.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">No se encontraron tickets</p>

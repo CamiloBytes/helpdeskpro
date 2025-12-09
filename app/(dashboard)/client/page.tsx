@@ -11,25 +11,33 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Plus, Ticket, Loader2, AlertCircle, LogOut } from "lucide-react"
 import { useTicketSearch } from "@/hooks/use-ticket-search"
 import { logoutAction } from "@/action/auth-action"
+import { TicketListSkeleton } from "@/components/skeletons/ticket-skeleton"
 
 export default function ClientDashboard() {
+  // State for selected ticket view
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null)
+  // State for create ticket modal
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
 
-  // Use the search hook
+  // Custom hook for searching and fetching tickets
   const { tickets, loading, error, search, refresh } = useTicketSearch()
 
   const ticket = tickets.find((t) => t.id === selectedTicket)
 
+  // Handle search input changes
   const handleSearch = (query: string) => {
     search({ q: query })
   }
 
+  // Handle user logout
   const handleLogout = async () => {
     await logoutAction()
   }
 
+  // Refresh tickets after a new one is created
   const handleTicketCreated = () => {
-    refresh() // Refresh the ticket list after creating a new ticket
+    setIsCreateOpen(false)
+    refresh()
   }
 
   return (
@@ -94,10 +102,7 @@ export default function ClientDashboard() {
                 )}
 
                 {loading ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                    Cargando tickets...
-                  </div>
+                  <TicketListSkeleton />
                 ) : tickets.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-muted-foreground">No se encontraron tickets</p>

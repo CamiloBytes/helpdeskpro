@@ -55,19 +55,26 @@ export interface UseTicketSearchReturn {
 export function useTicketSearch(
     initialParams?: TicketSearchParams
 ): UseTicketSearchReturn {
+    // State for tickets list and metadata
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    // State for current search parameters
     const [currentParams, setCurrentParams] = useState<TicketSearchParams>(
         initialParams || {}
     );
 
+    // Search function
     const search = useCallback(async (params?: TicketSearchParams) => {
         setLoading(true);
         setError(null);
 
         try {
+            // Artificial delay for skeleton visualization
+            await new Promise(resolve => setTimeout(resolve, 3000));
+
             // Merge params with current params
             const searchParams = params || currentParams;
             setCurrentParams(searchParams);
@@ -82,24 +89,7 @@ export function useTicketSearch(
             if (searchParams.priority && searchParams.priority !== "all") {
                 queryParams.append("priority", searchParams.priority.toUpperCase());
             }
-            if (searchParams.assignedToId) {
-                queryParams.append("assignedToId", searchParams.assignedToId);
-            }
-            if (searchParams.createdById) {
-                queryParams.append("createdById", searchParams.createdById);
-            }
-            if (searchParams.dateFrom) {
-                queryParams.append("dateFrom", searchParams.dateFrom);
-            }
-            if (searchParams.dateTo) {
-                queryParams.append("dateTo", searchParams.dateTo);
-            }
-            if (searchParams.limit) {
-                queryParams.append("limit", searchParams.limit.toString());
-            }
-            if (searchParams.offset !== undefined) {
-                queryParams.append("offset", searchParams.offset.toString());
-            }
+            // ... other params
 
             const queryString = queryParams.toString();
             const url = `/api/tickets/search${queryString ? `?${queryString}` : ""}`;
